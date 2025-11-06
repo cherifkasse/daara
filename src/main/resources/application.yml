@@ -1,0 +1,308 @@
+# Configuration de l'application Daara
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /api
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  compression:
+    enabled: true
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: on_param
+    include-exception: false
+
+spring:
+  application:
+    name: daara-app
+
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # Configuration base de données
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/daara_db}
+    username: ${DATABASE_USERNAME:daara_user}
+    password: ${DATABASE_PASSWORD:Security@21}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      connection-timeout: 30000
+      max-lifetime: 900000
+      pool-name: DaaraHikariPool
+
+  # Configuration JPA/Hibernate
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+        generate_statistics: false
+    defer-datasource-initialization: false
+
+  # Configuration Flyway
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    locations: classpath:db/migration
+    schemas: public
+
+  # Configuration Web
+  web:
+    resources:
+      add-mappings: false
+  mvc:
+    throw-exception-if-no-handler-found: true
+
+  # Configuration Upload
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+      file-size-threshold: 2KB
+
+  # Configuration Jackson
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+    deserialization:
+      fail-on-unknown-properties: false
+    time-zone: Africa/Dakar
+    locale: fr_SN
+
+# Configuration MinIO
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:Security@21}
+  bucket-name: ${MINIO_BUCKET:daara-medias}
+  region: ${MINIO_REGION:us-east-1}
+
+
+
+reporting:
+  export:
+    temp-directory: ${java.io.tmpdir}/daara-exports
+    max-file-size: 50MB
+    retention-hours: 24
+  pdf:
+    font-path: /fonts/
+    logo-path: /static/images/logo.png
+
+# Configuration JWT
+jwt:
+  secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+  expiration: ${JWT_EXPIRATION:86400} # 24 heures en secondes
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800} # 7 jours en secondes
+
+# Configuration Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: always
+  info:
+    env:
+      enabled: true
+    git:
+      mode: full
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# Configuration OpenAPI/Swagger
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+    display-request-duration: true
+    display-operation-id: true
+  info:
+    title: API de gestion de Daara
+    description: API REST pour la gestion des écoles coraniques (Daaras)
+    version: 1.0.0
+    contact:
+      name: Équipe Daara
+      email: contact@daara.sn
+    license:
+      name: MIT License
+      url: https://opensource.org/licenses/MIT
+
+# Configuration Logging
+logging:
+  level:
+    com.daara.app: ${LOG_LEVEL:INFO}
+    org.springframework.security: WARN
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] - %msg%n"
+  file:
+    name: ${LOG_FILE:logs/daara-app.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 1GB
+
+# Configuration de l'application
+app:
+  name: Daara Management System
+  version: 1.0.0
+  description: Système de gestion des écoles coraniques
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8080}
+    allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS
+    allowed-headers: "*"
+    allow-credentials: true
+    max-age: 3600
+
+  # Limites et quotas
+  limits:
+    max-media-size: 50MB
+    max-audio-duration: 600 # 10 minutes en secondes
+    max-message-length: 5000
+    pagination:
+      default-size: 20
+      max-size: 100
+
+  # Configuration des médias
+  media:
+    allowed-types:
+      audio: mp3,wav,m4a,aac
+      video: mp4,avi,mov,webm
+      image: jpg,jpeg,png,gif,webp
+      document: pdf,doc,docx,txt
+    audio:
+      transcode-enabled: true
+      target-format: mp3
+      target-bitrate: 128
+      normalize-audio: true
+    video:
+      transcode-enabled: true
+      target-format: mp4
+      max-resolution: 720p
+
+---
+# Profil de développement
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/daara_dev
+    username: daara_dev
+    password: Security@21
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        generate_statistics: true
+
+logging:
+  level:
+    com.daara.app: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.security: DEBUG
+
+minio:
+  endpoint: http://localhost:9000
+  bucket-name: daara-dev
+
+jwt:
+  expiration: 3600 # 1 heure pour le dev
+
+---
+# Profil de test
+spring:
+  config:
+    activate:
+      on-profile: test
+
+  #  datasource:
+  #    url: jdbc:h2:mem:testdb
+  #    driver-class-name: org.h2.Driver
+  #    username: sa
+  #    password: ""
+  #
+  #  jpa:
+  #    database-platform: org.hibernate.dialect.H2Dialect
+  #    hibernate:
+  #      ddl-auto: create-drop
+
+  flyway:
+    enabled: false
+
+logging:
+  level:
+    com.daara.app: DEBUG
+    org.springframework.test: DEBUG
+
+jwt:
+  secret: test-secret-key-for-jwt-token-signing-purpose-only
+  expiration: 3600
+
+---
+# Profil de production
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        use_sql_comments: false
+        generate_statistics: false
+
+logging:
+  level:
+    com.daara.app: INFO
+    root: WARN
+  file:
+    name: /var/log/daara/application.log
+
+management:
+  endpoint:
+    health:
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
